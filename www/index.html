@@ -1,0 +1,923 @@
+
+<!DOCTYPE html>
+<!--
+  MTITU KARAOKE v1.0 — OFFLINE & AUTO-LYRICS KARAOKE STUDIO
+  Vipengele vilivyomo:
+  1. Rekodi sauti na biti BILA KUHITAJI EARPHONE (Speaker-Safe Mode yenye Echo Cancellation ili isiwe na kelele ya mwangwi!).
+  2. Noise Cancellation ya tabaka 2 (Hardware Noise Suppression + High-Pass Filter & Compressor).
+  3. Auto Lyrics (Inachomoa lyrics ndani ya MP3 au inatafuta AUTOMATICALLY mtandaoni via LRCLIB na kuhifadhi offline!).
+  4. Vocal Reducer (Inapunguza sauti ya mwimbaji wa wimbo ubaki na biti la kuimbia).
+  5. Maktaba ya Rekodi Zako (Sikiliza rekodi yako ukiweka Studio Echo, Share, au Hifadhi).
+
+  HATUA YA 1 (www/index.html):
+  1. Tengeneza repo mpya GitHub (mfano: mtitu-karaoke) -> tengeneza faili: www/index.html
+  2. Bonyeza Copy chini ya meseji hii na u-paste ndani ya www/index.html.
+  3. Futa mstari wa kwanza (```html) na mstari wa mwisho (```) kisha Commit changes!
+  4. Niandikie "Step 2" nikutumie YAML ya kujenga Android APK + Icon ya M & Kipaza Sauti Chenye Mng'ao + iPhone App!
+-->
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MTITU KARAOKE" />
+  <meta name="theme-color" content="#0b0812" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <title>MTITU KARAOKE • Studio Stage</title>
+  <style>
+    :root {
+      --bg:#09070f; --card:#141020; --soft:#1f1932;
+      --acc:#ec4899; --acc2:#f59e0b; --acc3:#22d3ee;
+      --glow:rgba(236,72,153,0.45); --red:#ef4444; --grn:#10b981;
+      --txt:#f8fafc; --mut:#94a3b8; --brd:#2e2548;
+      --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; }
+    body { background:#050408; color:var(--txt); min-height:100vh; min-height:100dvh; display:flex; justify-content:center; }
+    .app-shell { width:100%; max-width:720px; min-height:100vh; min-height:100dvh; background:radial-gradient(circle at 50% 0%,#261138 0%,var(--bg) 52%); display:flex; flex-direction:column; border-left:1px solid var(--brd); border-right:1px solid var(--brd); }
+
+    .top-bar { padding:calc(12px + var(--st)) 16px 10px; background:rgba(12,9,20,0.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--brd); display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; z-index:20; }
+    .brand { display:flex; align-items:center; gap:9px; font-weight:900; font-size:1.08rem; letter-spacing:0.3px; }
+    .brand-badge { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--acc),var(--acc2)); display:grid; place-items:center; font-weight:900; color:#fff; box-shadow:0 0 14px var(--glow); }
+    .brand .hi { color:var(--acc); }
+    .top-actions { display:flex; gap:6px; }
+    .btn-pill { background:var(--soft); border:1px solid var(--brd); color:var(--txt); padding:7px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .btn-pill.primary { background:linear-gradient(135deg,var(--acc),#db2777); border-color:transparent; color:#fff; box-shadow:0 4px 14px var(--glow); }
+    .btn-pill.active { border-color:var(--acc3); color:var(--acc3); background:rgba(34,211,238,0.12); }
+
+    .main-scroll { flex:1; overflow-y:auto; padding:12px 16px calc(86px + var(--sb)); display:flex; flex-direction:column; gap:12px; }
+
+    /* Karaoke Stage Box */
+    .stage-card {
+      background:linear-gradient(160deg,#1b112d 0%,#0f0b1a 100%);
+      border:1.5px solid #3c265e; border-radius:22px; padding:16px;
+      position:relative; overflow:hidden; box-shadow:0 14px 36px rgba(0,0,0,0.6);
+    }
+    .stage-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; position:relative; z-index:2; }
+    .song-meta { min-width:0; flex:1; }
+    .song-title { font-size:1.05rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .song-artist { font-size:0.76rem; color:var(--mut); margin-top:2px; }
+
+    .lyrics-stage {
+      height:215px; display:flex; flex-direction:column; justify-content:center; align-items:center;
+      text-align:center; gap:10px; padding:8px; position:relative; z-index:2; overflow-y:auto;
+    }
+    .lyr-prev { font-size:0.86rem; color:rgba(148,163,184,0.55); transition:all 0.25s; }
+    .lyr-curr { font-size:1.25rem; font-weight:900; color:#fff; text-shadow:0 0 16px var(--glow),0 2px 6px rgba(0,0,0,0.8); line-height:1.35; transition:all 0.25s; }
+    .lyr-next { font-size:0.9rem; color:rgba(203,213,225,0.75); transition:all 0.25s; }
+    .lyr-plain { font-size:0.95rem; line-height:1.6; color:#e2e8f0; overflow-y:auto; max-height:200px; width:100%; }
+
+    canvas#viz { position:absolute; left:0; right:0; bottom:0; width:100%; height:70px; opacity:0.5; pointer-events:none; z-index:1; }
+
+    .seek-row { display:flex; align-items:center; gap:8px; margin-top:6px; position:relative; z-index:2; }
+    .time-txt { font-size:0.72rem; color:var(--mut); font-variant-numeric:tabular-nums; min-width:34px; }
+    input[type="range"] { -webkit-appearance:none; appearance:none; flex:1; height:5px; background:#2e2445; border-radius:99px; outline:none; cursor:pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:50%; background:var(--acc); box-shadow:0 0 10px var(--glow); }
+
+    /* Big Karaoke Transport + Record Bar */
+    .transport-row { display:flex; align-items:center; justify-content:space-around; gap:10px; margin-top:12px; position:relative; z-index:2; }
+    .circle-btn { width:46px; height:46px; border-radius:50%; border:1px solid var(--brd); background:var(--soft); color:#fff; font-size:1.15rem; display:grid; place-items:center; cursor:pointer; }
+    .play-btn { width:58px; height:58px; background:var(--acc); border:none; font-size:1.4rem; box-shadow:0 0 20px var(--glow); }
+    .rec-btn { width:62px; height:62px; border-radius:50%; background:#1f1629; border:2.5px solid var(--red); color:var(--red); font-size:1.35rem; font-weight:900; display:grid; place-items:center; cursor:pointer; }
+    .rec-btn.recording { background:var(--red); color:#fff; animation:recPulse 0.9s infinite alternate; }
+    @keyframes recPulse { from { box-shadow:0 0 8px rgba(239,68,68,0.5); transform:scale(1); } to { box-shadow:0 0 26px rgba(239,68,68,0.95); transform:scale(1.06); } }
+
+    .rec-status { text-align:center; font-size:0.78rem; font-weight:700; color:var(--acc2); margin-top:6px; min-height:18px; position:relative; z-index:2; }
+    .vu-wrap { height:6px; background:#140f20; border-radius:99px; overflow:hidden; margin-top:6px; position:relative; z-index:2; }
+    .vu-bar { height:100%; width:0%; background:linear-gradient(90deg,var(--grn),var(--acc2),var(--acc)); transition:width 0.06s linear; }
+
+    /* Studio Controls Card */
+    .card { background:var(--card); border:1px solid var(--brd); border-radius:18px; padding:14px; }
+    .ctrl-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .slider-box { background:var(--soft); border:1px solid var(--brd); border-radius:12px; padding:9px 11px; display:flex; flex-direction:column; gap:6px; font-size:0.76rem; }
+    .slider-head { display:flex; justify-content:space-between; font-weight:700; }
+
+    .chip-row { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+    .list-item { background:var(--soft); border:1px solid var(--brd); border-radius:14px; padding:11px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer; }
+    .list-item.active { border-color:var(--acc); background:rgba(236,72,153,0.12); }
+    .item-meta { min-width:0; flex:1; }
+    .item-title { font-weight:700; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item-sub { font-size:0.74rem; color:var(--mut); margin-top:2px; }
+
+    .bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:720px; background:rgba(16,12,26,0.96); backdrop-filter:blur(14px); border-top:1px solid var(--brd); display:grid; grid-template-columns:repeat(3,1fr); padding:8px 4px calc(8px + var(--sb)); z-index:30; }
+    .nav-btn { background:transparent; border:none; color:var(--mut); display:flex; flex-direction:column; align-items:center; gap:3px; font-size:0.7rem; font-weight:700; cursor:pointer; padding:4px 0; }
+    .nav-btn .ico { font-size:1.2rem; }
+    .nav-btn.active { color:var(--acc); }
+
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:60; display:none; align-items:flex-end; justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .sheet { width:100%; max-width:520px; background:var(--card); border-top:1px solid var(--brd); border-top-left-radius:22px; border-top-right-radius:22px; padding:18px 18px calc(24px + var(--sb)); max-height:85vh; overflow-y:auto; }
+    .sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--brd); }
+    .text-input { width:100%; background:#0a0811; color:var(--txt); border:1.5px solid var(--brd); border-radius:12px; padding:10px 12px; font-size:0.9rem; outline:none; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">M</div>
+        <span>MTITU <span class="hi">KARAOKE</span></span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-pill" id="scanBtn" style="display:none;">↻ Scan</button>
+        <button class="btn-pill primary" id="addSongBtn">+ Wimbo</button>
+      </div>
+    </header>
+
+    <input type="file" id="songInput" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac" multiple hidden />
+
+    <main class="main-scroll" id="mainScroll"></main>
+
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-btn active" data-nav="stage"><span class="ico">🎤</span><span>Jukwaa</span></button>
+      <button class="nav-btn" data-nav="songs"><span class="ico">🎶</span><span>Nyimbo</span></button>
+      <button class="nav-btn" data-nav="recs"><span class="ico">🔴</span><span>Rekodi Zangu</span></button>
+    </nav>
+  </div>
+
+  <!-- Search Lyrics Modal (if song filename had weird title) -->
+  <div class="modal-backdrop" id="lyrSearchModal">
+    <div class="sheet">
+      <div class="sheet-head"><span style="font-weight:800;">🔍 Tafuta Auto-Lyrics</span><button class="btn-pill" id="closeLyrModal">Funga</button></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" class="text-input" id="lyrQueryInp" style="margin:0;" placeholder="Andika jina la wimbo au msanii..." />
+        <button class="btn-pill primary" id="doLyrSearchBtn">Tafuta</button>
+      </div>
+      <div id="lyrResultsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <audio id="audio" playsinline></audio>
+
+  <script>
+    Array.from(document.body.childNodes).forEach((n) => { if (n.nodeType === 3 && n.textContent.includes("```")) n.remove(); });
+
+    const audio = document.getElementById("audio");
+    const songInput = document.getElementById("songInput");
+    const scanBtn = document.getElementById("scanBtn");
+    const mainScroll = document.getElementById("mainScroll");
+
+    // State
+    let currentNav = "stage";
+    let songs = [];
+    let currentSongId = null;
+    let recordings = [];
+    let parsedLyrics = [];
+    let lyricsSourceLabel = "Inatafuta lyrics...";
+
+    // Karaoke Studio DSP Settings
+    let karaokeMode = "karaoke"; // "karaoke" (vocal cut) | "original" | "boost"
+    let noiseCancelOn = true;
+    let monitorMicOn = false; // OFF by default so speaker recording without earphones NEVER screeches!
+    let beatVol = 0.85;
+    let micVol = 1.0;
+    let echoAmt = 0.25;
+    let tempo = 1.0;
+
+    // Recording & Web Audio Nodes
+    let audioCtx = null;
+    let beatSourceInit = false;
+    let analyser = null;
+    let beatOutputGain = null;
+    let vocalCutL = null, vocalCutR = null, vocalNormalGain = null, bassFilter = null;
+    let mixDest = null;
+
+    let micStream = null, micSource = null, micAnalyser = null, micData = null;
+    let micHighPass = null, micComp = null, micGainNode = null, micMonitorGain = null, echoDelay = null, echoFeedback = null, echoGain = null;
+
+    let isRecording = false, mediaRecorder = null, recChunks = [], recStartMs = 0, recTimerInt = null;
+    let activeRecPlayAudio = null, activeRecPlayingId = null;
+
+    function hasNativeScanner() { return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MtituKaraoke); }
+    if (hasNativeScanner()) scanBtn.style.display = "inline-flex";
+
+    // --- IndexedDB (Songs, Cached Auto-Lyrics, Recordings) ---
+    const DB_NAME = "MTITU_Karaoke_v1";
+    let db = null;
+
+    function initDB() {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains("songs")) d.createObjectStore("songs", { keyPath: "id" });
+            if (!d.objectStoreNames.contains("recordings")) d.createObjectStore("recordings", { keyPath: "id" });
+          };
+          req.onsuccess = (e) => { db = e.target.result; Promise.all([loadSongsDB(), loadRecsDB()]).then(resolve); };
+          req.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+
+    function loadSongsDB() {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const req = db.transaction("songs", "readonly").objectStore("songs").getAll();
+        req.onsuccess = () => {
+          const rows = req.result || [];
+          rows.forEach((r) => {
+            songs.push({ ...r, url: URL.createObjectURL(r.file) });
+          });
+          if (songs.length && !currentSongId) selectSong(songs[0].id, false);
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    function loadRecsDB() {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const req = db.transaction("recordings", "readonly").objectStore("recordings").getAll();
+        req.onsuccess = () => {
+          recordings = (req.result || []).sort((a, b) => b.createdAt - a.createdAt).map((r) => ({ ...r, url: URL.createObjectURL(r.blob) }));
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    function saveSongDB(s) {
+      if (!db || s.isNative) return;
+      try { db.transaction("songs", "readwrite").objectStore("songs").put({ id:s.id, title:s.title, artist:s.artist, lrc:s.lrc||"", file:s.file }); } catch {}
+    }
+
+    // Cache lyrics for BOTH manual and native songs in localStorage too
+    const lyrCache = JSON.parse(localStorage.getItem("mk_lyrics_cache") || "{}");
+    function saveLyricsCache(songId, lrc) {
+      lyrCache[songId] = lrc;
+      try { localStorage.setItem("mk_lyrics_cache", JSON.stringify(lyrCache)); } catch {}
+    }
+
+    function cleanSongName(raw) {
+      let s = String(raw || "").replace(/\.[^/.]+$/, "").replace(/_/g, " ");
+      s = s.replace(/\(official.*?\)|\[.*?\]|\(audio.*?\)|\(lyrics.*?\)|ft\.|feat\./gi, "").replace(/\s+/g, " ").trim();
+      if (s.includes(" - ")) {
+        const parts = s.split(" - ");
+        return { artist: parts[0].trim(), title: parts.slice(1).join(" - ").trim() };
+      }
+      return { artist: "", title: s };
+    }
+
+    // Pure JS ID3v2 Embedded Lyrics (USLT) Extractor
+    async function extractEmbeddedLyrics(file) {
+      try {
+        const buf = await file.slice(0, 524288).arrayBuffer(), v = new DataView(buf);
+        if (buf.byteLength < 10 || String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2)) !== "ID3") return "";
+        const ver = v.getUint8(3);
+        const tagSize = ((v.getUint8(6)&0x7f)<<21)|((v.getUint8(7)&0x7f)<<14)|((v.getUint8(8)&0x7f)<<7)|(v.getUint8(9)&0x7f);
+        let off = 10, lim = Math.min(buf.byteLength, tagSize + 10);
+        while (off + 10 < lim) {
+          const id = String.fromCharCode(v.getUint8(off), v.getUint8(off+1), v.getUint8(off+2), v.getUint8(off+3));
+          if (!/^[A-Z0-9]{4}$/.test(id)) break;
+          const sz = ver === 4 ? ((v.getUint8(off+4)&0x7f)<<21)|((v.getUint8(off+5)&0x7f)<<14)|((v.getUint8(off+6)&0x7f)<<7)|(v.getUint8(off+7)&0x7f) : v.getUint32(off+4);
+          if (sz <= 0 || off + 10 + sz > lim) break;
+          if (id === "USLT" && sz > 5) {
+            const bytes = new Uint8Array(buf, off + 10, sz), enc = bytes[0];
+            let p = 4;
+            if (enc === 1 || enc === 2) { while (p+1<bytes.length && !(bytes[p]===0 && bytes[p+1]===0)) p+=2; p+=2; }
+            else { while (p<bytes.length && bytes[p]!==0) p++; p++; }
+            if (p < bytes.length) {
+              const dec = enc === 0 ? "iso-8859-1" : enc === 1 ? "utf-16" : enc === 2 ? "utf-16be" : "utf-8";
+              return new TextDecoder(dec).decode(bytes.slice(p)).replace(/\0/g, "").trim();
+            }
+          }
+          off += 10 + sz;
+        }
+      } catch {}
+      return "";
+    }
+
+    // --- AUTO-LYRICS FETCHER (LRCLIB Free 3M+ Database, CORS Enabled!) ---
+    async function autoFetchLyrics(song) {
+      if (song.lrc) {
+        parsedLyrics = parseLrc(song.lrc);
+        lyricsSourceLabel = parsedLyrics.some((l) => l.time !== null) ? "✅ Synced Lyrics (Offline)" : "✅ Lyrics (Offline)";
+        if (currentNav === "stage") updateLyricsDom();
+        return;
+      }
+
+      lyricsSourceLabel = "⏳ Inatafuta lyrics automatically...";
+      if (currentNav === "stage") updateLyricsDom();
+
+      const query = (song.artist && song.artist !== "Unknown Artist" ? `${song.title} ${song.artist}` : song.title).trim();
+      try {
+        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`, {
+          headers: { "X-User-Agent": "MTITU-Karaoke/1.0 (https://github.com/Alba-mtitu)" }
+        });
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const best = list.find((x) => x.syncedLyrics) || list.find((x) => x.plainLyrics) || list[0];
+          const text = best.syncedLyrics || best.plainLyrics || "";
+          if (text) {
+            song.lrc = text;
+            saveSongDB(song);
+            saveLyricsCache(song.id, text);
+            if (song.id === currentSongId) {
+              parsedLyrics = parseLrc(text);
+              lyricsSourceLabel = best.syncedLyrics ? "✨ Auto Synced Lyrics" : "📜 Auto Lyrics";
+              if (currentNav === "stage") updateLyricsDom();
+            }
+            return;
+          }
+        }
+      } catch {}
+
+      if (song.id === currentSongId) {
+        parsedLyrics = [];
+        lyricsSourceLabel = "⚠️ Hazikupatikana auto — gusa 🔍 kutafuta kwa jina";
+        if (currentNav === "stage") updateLyricsDom();
+      }
+    }
+
+    function parseLrc(raw) {
+      if (!raw) return [];
+      const lines = raw.split(/\r?\n/), timed = [], rx = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+      lines.forEach((ln) => {
+        const ms = [...ln.matchAll(rx)], txt = ln.replace(rx, "").trim();
+        if (ms.length && txt) ms.forEach((m) => timed.push({ time: Number(m[1])*60 + Number(m[2]) + (m[3] ? Number(m[3].padEnd(3,"0"))/1000 : 0), text: txt }));
+      });
+      if (timed.length) return timed.sort((a, b) => a.time - b.time);
+      return lines.map((l) => l.trim()).filter(Boolean).map((text) => ({ time: null, text }));
+    }
+
+    // --- File Import & Native Scan ---
+    document.getElementById("addSongBtn").addEventListener("click", () => songInput.click());
+    songInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files).filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name));
+      let firstId = null;
+      for (const file of files) {
+        const meta = cleanSongName(file.name);
+        const emb = await extractEmbeddedLyrics(file);
+        const id = `loc_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+        if (!firstId) firstId = id;
+        const s = { id, isNative:false, title:meta.title, artist:meta.artist || "Offline Audio", lrc: emb || lyrCache[id] || "", file, url: URL.createObjectURL(file) };
+        songs.unshift(s);
+        saveSongDB(s);
+      }
+      songInput.value = "";
+      if (firstId) selectSong(firstId, true);
+      else render();
+    });
+
+    async function scanPhoneSongs() {
+      if (!hasNativeScanner()) return;
+      try {
+        const res = await window.Capacitor.Plugins.MtituKaraoke.scanAudio();
+        const found = res.songs || [];
+        const nativeList = found.map((it) => {
+          const id = "nat:" + it.path;
+          const clean = cleanSongName(it.path.split("/").pop());
+          return {
+            id, isNative: true,
+            title: it.title && it.title !== "<unknown>" ? it.title.replace(/_/g, " ") : clean.title,
+            artist: it.artist && it.artist !== "<unknown>" ? it.artist : (clean.artist || "Music"),
+            lrc: lyrCache[id] || "",
+            url: window.Capacitor.convertFileSrc(it.path)
+          };
+        });
+        const manual = songs.filter((s) => !s.isNative);
+        songs = [...nativeList, ...manual];
+        if (!currentSongId && songs.length) selectSong(songs[0].id, false);
+        else render();
+      } catch {}
+    }
+    scanBtn.addEventListener("click", scanPhoneSongs);
+
+    function selectSong(id, autoPlay = true) {
+      const s = songs.find((x) => x.id === id);
+      if (!s) return;
+      currentSongId = s.id;
+      audio.src = s.url;
+      audio.playbackRate = tempo;
+      parsedLyrics = [];
+      currentNav = "stage";
+      updateBottomNav();
+      render();
+      autoFetchLyrics(s);
+      if (autoPlay) playBeat();
+    }
+
+    // --- Web Audio Graph: Beat (Vocal Reducer) + Mic (Noise Cancel + Echo) + Mix Recorder ---
+    function setupBeatGraph() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        mixDest = audioCtx.createMediaStreamDestination();
+        beatOutputGain = audioCtx.createGain();
+        beatOutputGain.gain.value = beatVol;
+
+        beatOutputGain.connect(analyser);
+        beatOutputGain.connect(audioCtx.destination);
+        beatOutputGain.connect(mixDest);
+      }
+
+      if (!beatSourceInit) {
+        const src = audioCtx.createMediaElementSource(audio);
+        // Normal stereo path
+        vocalNormalGain = audioCtx.createGain();
+        src.connect(vocalNormalGain);
+        vocalNormalGain.connect(beatOutputGain);
+
+        // Karaoke Vocal-Cancel Path: (L - R above 180Hz) + (L + R bass below 180Hz)
+        const splitter = audioCtx.createChannelSplitter(2);
+        src.connect(splitter);
+
+        vocalCutL = audioCtx.createGain();
+        vocalCutR = audioCtx.createGain();
+        const midHigh = audioCtx.createBiquadFilter();
+        midHigh.type = "highpass"; midHigh.frequency.value = 180;
+
+        splitter.connect(vocalCutL, 0);
+        splitter.connect(vocalCutR, 1);
+        vocalCutL.connect(midHigh);
+        vocalCutR.connect(midHigh);
+        midHigh.connect(beatOutputGain);
+
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = "lowpass"; bassFilter.frequency.value = 180;
+        const bassSum = audioCtx.createGain(); bassSum.gain.value = 0.5;
+        splitter.connect(bassSum, 0);
+        splitter.connect(bassSum, 1);
+        bassSum.connect(bassFilter);
+        bassFilter.connect(beatOutputGain);
+
+        beatSourceInit = true;
+        applyKaraokeMode();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function applyKaraokeMode() {
+      if (!beatSourceInit) return;
+      if (karaokeMode === "original") {
+        vocalNormalGain.gain.value = 1;
+        vocalCutL.gain.value = 0;
+        vocalCutR.gain.value = 0;
+        bassFilter.gain.value = 0;
+      } else if (karaokeMode === "karaoke") {
+        vocalNormalGain.gain.value = 0;
+        vocalCutL.gain.value = 1;
+        vocalCutR.gain.value = -1;
+        bassFilter.gain.value = 0;
+      } else {
+        // Instrumental Boost (blends slight stereo + strong center cut)
+        vocalNormalGain.gain.value = 0.2;
+        vocalCutL.gain.value = 1.1;
+        vocalCutR.gain.value = -1.1;
+        bassFilter.gain.value = 0;
+      }
+    }
+
+    function playBeat() {
+      if (!songs.length) return songInput.click();
+      setupBeatGraph();
+      audio.play().catch(() => {});
+      drawViz();
+      updatePlayBtnUi();
+    }
+
+    function pauseBeat() {
+      audio.pause();
+      updatePlayBtnUi();
+    }
+
+    function updatePlayBtnUi() {
+      const pb = document.getElementById("playBtn");
+      if (pb) pb.textContent = audio.paused ? "▶" : "⏸";
+    }
+
+    // --- Recording WITHOUT Earphones + Noise Cancellation + Echo ---
+    async function toggleRecording() {
+      if (isRecording) { stopRecording(); return; }
+      setupBeatGraph();
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: noiseCancelOn,
+            autoGainControl: true
+          }
+        });
+      } catch (err) {
+        alert("Tafadhali ruhusu Kipaza Sauti (Microphone) ili uweze kurekodi!");
+        return;
+      }
+
+      micSource = audioCtx.createMediaStreamSource(micStream);
+      micHighPass = audioCtx.createBiquadFilter();
+      micHighPass.type = "highpass";
+      micHighPass.frequency.value = noiseCancelOn ? 90 : 20;
+
+      micComp = audioCtx.createDynamicsCompressor();
+      micComp.threshold.value = -24;
+      micComp.ratio.value = 4;
+
+      micGainNode = audioCtx.createGain();
+      micGainNode.gain.value = micVol;
+
+      // Studio Echo Node
+      echoDelay = audioCtx.createDelay(1.0);
+      echoDelay.delayTime.value = 0.22;
+      echoFeedback = audioCtx.createGain();
+      echoFeedback.gain.value = 0.28;
+      echoGain = audioCtx.createGain();
+      echoGain.gain.value = echoAmt;
+
+      micAnalyser = audioCtx.createAnalyser();
+      micAnalyser.fftSize = 32;
+      micData = new Uint8Array(micAnalyser.frequencyBinCount);
+
+      // Monitor node (ONLY connected to speakers if user explicitly enables Earphone Monitor!)
+      micMonitorGain = audioCtx.createGain();
+      micMonitorGain.gain.value = monitorMicOn ? 0.85 : 0;
+
+      micSource.connect(micHighPass);
+      micHighPass.connect(micComp);
+      micComp.connect(micGainNode);
+      micGainNode.connect(micAnalyser);
+
+      // Mix dry voice + echo directly into Recording Mix Destination!
+      micGainNode.connect(mixDest);
+      micGainNode.connect(echoDelay);
+      echoDelay.connect(echoFeedback);
+      echoFeedback.connect(echoDelay);
+      echoDelay.connect(echoGain);
+      echoGain.connect(mixDest);
+
+      // Optional live earphone monitor (OFF on Speaker Mode so zero screeching!)
+      micGainNode.connect(micMonitorGain);
+      echoGain.connect(micMonitorGain);
+      micMonitorGain.connect(audioCtx.destination);
+
+      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "audio/webm";
+
+      recChunks = [];
+      mediaRecorder = new MediaRecorder(mixDest.stream, { mimeType: mime });
+      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recChunks, { type: mime });
+        const song = songs.find((x) => x.id === currentSongId);
+        const rec = {
+          id: "rec_" + Date.now(),
+          title: song ? `${song.title} (Karaoke)` : "Karaoke Recording",
+          createdAt: Date.now(),
+          durationSec: Math.round((Date.now() - recStartMs) / 1000),
+          blob,
+          url: URL.createObjectURL(blob)
+        };
+        recordings.unshift(rec);
+        if (db) {
+          try { db.transaction("recordings", "readwrite").objectStore("recordings").put({ id:rec.id, title:rec.title, createdAt:rec.createdAt, durationSec:rec.durationSec, blob }); } catch {}
+        }
+        cleanupMic();
+        if (currentNav === "recs") render();
+        else {
+          const st = document.getElementById("recStatus");
+          if (st) st.textContent = "✅ Rekodi imehifadhiwa kwenye 'Rekodi Zangu'!";
+        }
+      };
+
+      isRecording = true;
+      recStartMs = Date.now();
+      mediaRecorder.start(250);
+
+      // Auto-start beat when user hits Record!
+      if (songs.length && audio.paused) playBeat();
+
+      recTimerInt = setInterval(() => {
+        const sec = Math.floor((Date.now() - recStartMs) / 1000);
+        const st = document.getElementById("recStatus");
+        if (st) st.textContent = `🔴 INAREKODI... ${fmtTime(sec)} ${monitorMicOn ? "(Earphone)" : "(Bila Earphone • Noise Cancel)"}`;
+      }, 500);
+
+      updateVuMeter();
+      render();
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      clearInterval(recTimerInt);
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      pauseBeat();
+      render();
+    }
+
+    function cleanupMic() {
+      if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+      micSource = null; micAnalyser = null;
+    }
+
+    function updateVuMeter() {
+      if (!isRecording || !micAnalyser) return;
+      requestAnimationFrame(updateVuMeter);
+      micAnalyser.getByteFrequencyData(micData);
+      let sum = 0;
+      for (let i = 0; i < micData.length; i++) sum += micData[i];
+      const avg = Math.min(100, Math.round((sum / micData.length / 180) * 100));
+      const bar = document.getElementById("vuBar");
+      if (bar) bar.style.width = avg + "%";
+    }
+
+    function drawViz() {
+      if (audio.paused || !analyser) return;
+      requestAnimationFrame(drawViz);
+      const canvas = document.getElementById("viz");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
+      const arr = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(arr);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bw = (canvas.width / arr.length) * 0.72, gap = (canvas.width / arr.length) * 0.28;
+      for (let i = 0; i < arr.length; i++) {
+        const bh = (arr[i] / 255) * canvas.height;
+        ctx.fillStyle = "rgba(236,72,153,0.75)";
+        ctx.fillRect(i * (bw + gap), canvas.height - bh, bw, bh);
+      }
+    }
+
+    // --- Sync Lyrics Display ---
+    function updateLyricsDom() {
+      const box = document.getElementById("lyricsStage");
+      if (!box) return;
+      if (!parsedLyrics.length) {
+        box.innerHTML = `<div style="color:var(--mut);font-size:0.88rem;padding:12px;">${lyricsSourceLabel}</div>`;
+        return;
+      }
+      if (parsedLyrics[0].time === null) {
+        box.innerHTML = `<div class="lyr-plain">${parsedLyrics.map((l) => escapeHtml(l.text)).join("<br/>")}</div>`;
+        return;
+      }
+      const t = audio.currentTime || 0;
+      let idx = 0;
+      for (let i = 0; i < parsedLyrics.length; i++) { if (t >= parsedLyrics[i].time) idx = i; else break; }
+      const prev = idx > 0 ? parsedLyrics[idx - 1].text : "";
+      const curr = parsedLyrics[idx] ? parsedLyrics[idx].text : "";
+      const next = idx + 1 < parsedLyrics.length ? parsedLyrics[idx + 1].text : "";
+      box.innerHTML = `
+        <div class="lyr-prev">${escapeHtml(prev)}</div>
+        <div class="lyr-curr">${escapeHtml(curr)}</div>
+        <div class="lyr-next">${escapeHtml(next)}</div>
+      `;
+    }
+
+    audio.addEventListener("timeupdate", () => {
+      const sb = document.getElementById("seekBar");
+      const ct = document.getElementById("curTime"), tt = document.getElementById("totTime");
+      if (sb && audio.duration) sb.value = (audio.currentTime / audio.duration) * 100;
+      if (ct) ct.textContent = fmtTime(audio.currentTime);
+      if (tt) tt.textContent = fmtTime(audio.duration);
+      if (parsedLyrics.length && parsedLyrics[0].time !== null) updateLyricsDom();
+    });
+
+    function fmtTime(s) { if (!s || isNaN(s)) return "0:00"; const m = Math.floor(s/60), sc = Math.floor(s%60); return `${m}:${sc<10?"0":""}${sc}`; }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+    // --- Render Views ---
+    function render() {
+      mainScroll.innerHTML = "";
+      if (currentNav === "stage") renderStage();
+      else if (currentNav === "songs") renderSongsList();
+      else renderRecordings();
+    }
+
+    function renderStage() {
+      const song = songs.find((x) => x.id === currentSongId);
+      const stage = document.createElement("div"); stage.className = "stage-card";
+      stage.innerHTML = `
+        <canvas id="viz"></canvas>
+        <div class="stage-top">
+          <div class="song-meta">
+            <div class="song-title">${song ? escapeHtml(song.title) : "Chagua Wimbo wa Kuimba"}</div>
+            <div class="song-artist">${song ? escapeHtml(song.artist) + " • " + lyricsSourceLabel : "Bonyeza '+ Wimbo' kuweka MP3 kutoka simu yako"}</div>
+          </div>
+          <button class="btn-pill" id="openLyrSearchBtn" title="Tafuta Lyrics">🔍</button>
+        </div>
+
+        <div class="lyrics-stage" id="lyricsStage"></div>
+
+        <div class="seek-row">
+          <span class="time-txt" id="curTime">${fmtTime(audio.currentTime)}</span>
+          <input type="range" id="seekBar" min="0" max="100" step="0.2" value="${audio.duration ? (audio.currentTime/audio.duration)*100 : 0}" />
+          <span class="time-txt" id="totTime">${fmtTime(audio.duration)}</span>
+        </div>
+
+        <div class="transport-row">
+          <button class="circle-btn" id="rewBtn" title="-10s">↺</button>
+          <button class="circle-btn play-btn" id="playBtn">${audio.paused ? "▶" : "⏸"}</button>
+          <button class="rec-btn ${isRecording ? "recording" : ""}" id="recBtn" title="Rekodi">${isRecording ? "⏹" : "●"}</button>
+          <button class="circle-btn" id="fwdBtn" title="+10s">↻</button>
+        </div>
+        <div class="rec-status" id="recStatus">${isRecording ? "🔴 INAREKODI..." : "Tayari kurekodi (Bila Earphone: Salama)"}</div>
+        <div class="vu-wrap"><div class="vu-bar" id="vuBar"></div></div>
+      `;
+
+      stage.querySelector("#openLyrSearchBtn").addEventListener("click", openLyricsSearchModal);
+      stage.querySelector("#seekBar").addEventListener("input", (e) => { if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration; });
+      stage.querySelector("#rewBtn").addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
+      stage.querySelector("#fwdBtn").addEventListener("click", () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); });
+      stage.querySelector("#playBtn").addEventListener("click", () => (audio.paused ? playBeat() : pauseBeat()));
+      stage.querySelector("#recBtn").addEventListener("click", toggleRecording);
+
+      mainScroll.appendChild(stage);
+      updateLyricsDom();
+
+      // Studio Controls Card
+      const ctrl = document.createElement("div"); ctrl.className = "card";
+      ctrl.innerHTML = `
+        <div style="font-weight:800;font-size:0.9rem;margin-bottom:10px;">🎛️ Studio Mix & Noise Cancellation</div>
+        <div class="ctrl-grid">
+          <div class="slider-box">
+            <div class="slider-head"><span>🎶 Sauti ya Biti</span><span id="bvLbl">${Math.round(beatVol*100)}%</span></div>
+            <input type="range" id="beatVolSl" min="0" max="1" step="0.05" value="${beatVol}" />
+          </div>
+          <div class="slider-box">
+            <div class="slider-head"><span>🎤 Sauti ya Mic</span><span id="mvLbl">${Math.round(micVol*100)}%</span></div>
+            <input type="range" id="micVolSl" min="0.2" max="2" step="0.1" value="${micVol}" />
+          </div>
+          <div class="slider-box">
+            <div class="slider-head"><span>✨ Studio Echo</span><span id="ecLbl">${Math.round(echoAmt*100)}%</span></div>
+            <input type="range" id="echoSl" min="0" max="0.7" step="0.05" value="${echoAmt}" />
+          </div>
+          <div class="slider-box">
+            <div class="slider-head"><span>⏱️ Kasi (Tempo)</span><span id="tpLbl">${tempo.toFixed(2)}x</span></div>
+            <input type="range" id="tempoSl" min="0.8" max="1.2" step="0.05" value="${tempo}" />
+          </div>
+        </div>
+        <div class="chip-row">
+          <button class="btn-pill ${karaokeMode==="karaoke"?"active":""}" id="kmKaraoke">🎤 Karaoke (Punguza Mwimbaji)</button>
+          <button class="btn-pill ${karaokeMode==="original"?"active":""}" id="kmOrig">🎵 Original</button>
+          <button class="btn-pill ${noiseCancelOn?"active":""}" id="ncBtn">🔇 Noise Cancel: ${noiseCancelOn?"On":"Off"}</button>
+          <button class="btn-pill ${monitorMicOn?"active":""}" id="monBtn">🎧 Earphone Monitor: ${monitorMicOn?"On":"Off"}</button>
+        </div>
+      `;
+
+      ctrl.querySelector("#beatVolSl").addEventListener("input", (e) => {
+        beatVol = Number(e.target.value); ctrl.querySelector("#bvLbl").textContent = Math.round(beatVol*100)+"%";
+        if (beatOutputGain) beatOutputGain.gain.value = beatVol;
+      });
+      ctrl.querySelector("#micVolSl").addEventListener("input", (e) => {
+        micVol = Number(e.target.value); ctrl.querySelector("#mvLbl").textContent = Math.round(micVol*100)+"%";
+        if (micGainNode) micGainNode.gain.value = micVol;
+      });
+      ctrl.querySelector("#echoSl").addEventListener("input", (e) => {
+        echoAmt = Number(e.target.value); ctrl.querySelector("#ecLbl").textContent = Math.round(echoAmt*100)+"%";
+        if (echoGain) echoGain.gain.value = echoAmt;
+      });
+      ctrl.querySelector("#tempoSl").addEventListener("input", (e) => {
+        tempo = Number(e.target.value); ctrl.querySelector("#tpLbl").textContent = tempo.toFixed(2)+"x";
+        audio.playbackRate = tempo;
+      });
+
+      ctrl.querySelector("#kmKaraoke").addEventListener("click", () => { karaokeMode = "karaoke"; applyKaraokeMode(); render(); });
+      ctrl.querySelector("#kmOrig").addEventListener("click", () => { karaokeMode = "original"; applyKaraokeMode(); render(); });
+      ctrl.querySelector("#ncBtn").addEventListener("click", () => {
+        noiseCancelOn = !noiseCancelOn;
+        if (micHighPass) micHighPass.frequency.value = noiseCancelOn ? 90 : 20;
+        render();
+      });
+      ctrl.querySelector("#monBtn").addEventListener("click", () => {
+        monitorMicOn = !monitorMicOn;
+        if (micMonitorGain) micMonitorGain.gain.value = monitorMicOn ? 0.85 : 0;
+        render();
+      });
+
+      mainScroll.appendChild(ctrl);
+    }
+
+    function renderSongsList() {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:800;">🎶 Nyimbo Zako (${songs.length})</span>
+          <button class="btn-pill primary" id="listAddBtn">+ Ongeza</button>
+        </div>
+        <div id="songsListWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+      `;
+      card.querySelector("#listAddBtn").addEventListener("click", () => songInput.click());
+      const wrap = card.querySelector("#songsListWrap");
+      if (!songs.length) {
+        wrap.innerHTML = `<p style="color:var(--mut);font-size:0.86rem;text-align:center;padding:24px 0;">Bonyeza '+ Ongeza' au '↻ Scan' kuchagua nyimbo za simu yako.</p>`;
+      } else {
+        songs.slice(0, 200).forEach((s) => {
+          const row = document.createElement("div"); row.className = "list-item" + (s.id === currentSongId ? " active" : "");
+          row.innerHTML = `<div class="item-meta"><div class="item-title">${escapeHtml(s.title)}</div><div class="item-sub">${escapeHtml(s.artist)} ${s.lrc ? "• 📜 Lyrics Tayari" : ""}</div></div><button class="btn-pill primary">🎤 Imba</button>`;
+          row.addEventListener("click", () => selectSong(s.id, true));
+          wrap.appendChild(row);
+        });
+      }
+      mainScroll.appendChild(card);
+    }
+
+    function renderRecordings() {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div style="font-weight:800;margin-bottom:10px;">🔴 Rekodi Zangu (${recordings.length})</div><div id="recListWrap" style="display:flex;flex-direction:column;gap:8px;"></div>`;
+      const wrap = card.querySelector("#recListWrap");
+      if (!recordings.length) {
+        wrap.innerHTML = `<p style="color:var(--mut);font-size:0.86rem;text-align:center;padding:24px 0;">Bado hujarekodi wimbo wowote. Nenda kwenye Jukwaa ubonyeze ● kurekodi!</p>`;
+      } else {
+        recordings.forEach((r) => {
+          const isP = activeRecPlayingId === r.id;
+          const row = document.createElement("div"); row.className = "list-item" + (isP ? " active" : "");
+          row.innerHTML = `
+            <div class="item-meta">
+              <div class="item-title">${escapeHtml(r.title)}</div>
+              <div class="item-sub">${fmtTime(r.durationSec)} • ${new Date(r.createdAt).toLocaleDateString()}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-pill primary" data-act="play">${isP ? "⏹" : "▶"}</button>
+              <button class="btn-pill" data-act="dl">⬇</button>
+              <button class="btn-pill" data-act="del" style="color:#fca5a5;">🗑</button>
+            </div>
+          `;
+          row.querySelector('[data-act="play"]').addEventListener("click", () => {
+            if (activeRecPlayAudio) { activeRecPlayAudio.pause(); activeRecPlayAudio = null; }
+            if (activeRecPlayingId === r.id) { activeRecPlayingId = null; render(); return; }
+            activeRecPlayingId = r.id;
+            activeRecPlayAudio = new Audio(r.url);
+            activeRecPlayAudio.onended = () => { activeRecPlayingId = null; render(); };
+            activeRecPlayAudio.play();
+            render();
+          });
+          row.querySelector('[data-act="dl"]').addEventListener("click", () => {
+            const a = document.createElement("a"); a.href = r.url; a.download = r.title.replace(/[^a-z0-9]/gi, "_") + ".webm"; a.click();
+          });
+          row.querySelector('[data-act="del"]').addEventListener("click", () => {
+            URL.revokeObjectURL(r.url);
+            recordings = recordings.filter((x) => x.id !== r.id);
+            if (db) db.transaction("recordings", "readwrite").objectStore("recordings").delete(r.id);
+            render();
+          });
+          wrap.appendChild(row);
+        });
+      }
+      mainScroll.appendChild(card);
+    }
+
+    // --- Manual Search Lyrics Modal (Optional override if file name wasn't clear) ---
+    const lyrSearchModal = document.getElementById("lyrSearchModal");
+    function openLyricsSearchModal() {
+      const s = songs.find((x) => x.id === currentSongId);
+      document.getElementById("lyrQueryInp").value = s ? `${s.title} ${s.artist !== "Offline Audio" ? s.artist : ""}`.trim() : "";
+      document.getElementById("lyrResultsList").innerHTML = "";
+      lyrSearchModal.classList.add("open");
+    }
+    document.getElementById("closeLyrModal").addEventListener("click", () => lyrSearchModal.classList.remove("open"));
+    lyrSearchModal.addEventListener("click", (e) => { if (e.target === lyrSearchModal) lyrSearchModal.classList.remove("open"); });
+
+    document.getElementById("doLyrSearchBtn").addEventListener("click", async () => {
+      const q = document.getElementById("lyrQueryInp").value.trim(), out = document.getElementById("lyrResultsList");
+      if (!q) return;
+      out.innerHTML = "<div style='color:var(--mut);'>Inatafuta...</div>";
+      try {
+        const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { headers: { "X-User-Agent": "MTITU-Karaoke/1.0" } });
+        const list = await r.json();
+        out.innerHTML = "";
+        if (!Array.isArray(list) || !list.length) { out.innerHTML = "<div style='color:var(--mut);'>Hazikupatikana. Jaribu jina fupi.</div>"; return; }
+        list.slice(0, 10).forEach((item) => {
+          const text = item.syncedLyrics || item.plainLyrics;
+          if (!text) return;
+          const row = document.createElement("div"); row.className = "list-item";
+          row.innerHTML = `<div class="item-meta"><div class="item-title">${escapeHtml(item.trackName)}</div><div class="item-sub">${escapeHtml(item.artistName)} • ${item.syncedLyrics ? "✨ Synced" : "📜 Plain"}</div></div><button class="btn-pill primary">Chagua</button>`;
+          row.addEventListener("click", () => {
+            const s = songs.find((x) => x.id === currentSongId);
+            if (s) {
+              s.lrc = text; saveSongDB(s); saveLyricsCache(s.id, text);
+              parsedLyrics = parseLrc(text);
+              lyricsSourceLabel = item.syncedLyrics ? "✨ Auto Synced Lyrics" : "📜 Auto Lyrics";
+            }
+            lyrSearchModal.classList.remove("open");
+            render();
+          });
+          out.appendChild(row);
+        });
+      } catch { out.innerHTML = "<div style='color:var(--red);'>Hakuna intaneti kwa sasa.</div>"; }
+    });
+
+    function updateBottomNav() {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === currentNav));
+    }
+    document.getElementById("bottomNav").addEventListener("click", (e) => {
+      const b = e.target.closest(".nav-btn"); if (!b) return;
+      currentNav = b.dataset.nav; updateBottomNav(); render();
+    });
+
+    if ("serviceWorker" in navigator && !hasNativeScanner() && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    initDB().then(() => {
+      render();
+      if (hasNativeScanner()) scanPhoneSongs();
+    });
+  </script>
+</body>
+</html>
