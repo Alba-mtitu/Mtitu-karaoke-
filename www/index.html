@@ -1,19 +1,17 @@
-
 <!DOCTYPE html>
 <!--
-  MTITU KARAOKE v1.0 — OFFLINE & AUTO-LYRICS KARAOKE STUDIO
-  Vipengele vilivyomo:
-  1. Rekodi sauti na biti BILA KUHITAJI EARPHONE (Speaker-Safe Mode yenye Echo Cancellation ili isiwe na kelele ya mwangwi!).
-  2. Noise Cancellation ya tabaka 2 (Hardware Noise Suppression + High-Pass Filter & Compressor).
-  3. Auto Lyrics (Inachomoa lyrics ndani ya MP3 au inatafuta AUTOMATICALLY mtandaoni via LRCLIB na kuhifadhi offline!).
-  4. Vocal Reducer (Inapunguza sauti ya mwimbaji wa wimbo ubaki na biti la kuimbia).
-  5. Maktaba ya Rekodi Zako (Sikiliza rekodi yako ukiweka Studio Echo, Share, au Hifadhi).
+  MTITU KARAOKE v1.1 — KUREKEBISHA SAUTI YA REKODI + KUKATA MWIMBAJI ZAIDI!
+  Kilichoboreshwa:
+  1. Sauti yako sasa inasikika WAZI na JUU kwenye rekodi (Mic Gain imeongezwa 2.8x na Biti ndani ya rekodi imepunguzwa
+     hadi 32% ili biti isifunike sauti yako!).
+  2. Vocal Remover imeboreshwa (L - 0.88R + Vocal Frequency Cut 950Hz & 2.4kHz) ili kukata sauti ya mwimbaji wa asili vizuri zaidi
+     bila kuua besi la biti!
+  3. Kitufe cha "🎧 Sikia Sauti Yako" kiko wazi moja kwa moja ukitumia earphones, na bila earphones bado unarekodi salama!
 
-  HATUA YA 1 (www/index.html):
-  1. Tengeneza repo mpya GitHub (mfano: mtitu-karaoke) -> tengeneza faili: www/index.html
-  2. Bonyeza Copy chini ya meseji hii na u-paste ndani ya www/index.html.
-  3. Futa mstari wa kwanza (```html) na mstari wa mwisho (```) kisha Commit changes!
-  4. Niandikie "Step 2" nikutumie YAML ya kujenga Android APK + Icon ya M & Kipaza Sauti Chenye Mng'ao + iPhone App!
+  JINSI YA KUWEKA:
+  1. Bonyeza Copy chini ya meseji hii -> fungua www/index.html kule GitHub -> Edit -> Select All & Paste.
+  2. Futa mstari wa kwanza (```html) na mstari wa mwisho (```) kisha Commit changes!
+  3. Subiri dakika ~3 kwenye Actions -> Download app-debug.apk mpya!
 -->
 <html lang="sw">
 <head>
@@ -49,7 +47,6 @@
 
     .main-scroll { flex:1; overflow-y:auto; padding:12px 16px calc(86px + var(--sb)); display:flex; flex-direction:column; gap:12px; }
 
-    /* Karaoke Stage Box */
     .stage-card {
       background:linear-gradient(160deg,#1b112d 0%,#0f0b1a 100%);
       border:1.5px solid #3c265e; border-radius:22px; padding:16px;
@@ -61,13 +58,13 @@
     .song-artist { font-size:0.76rem; color:var(--mut); margin-top:2px; }
 
     .lyrics-stage {
-      height:215px; display:flex; flex-direction:column; justify-content:center; align-items:center;
+      height:210px; display:flex; flex-direction:column; justify-content:center; align-items:center;
       text-align:center; gap:10px; padding:8px; position:relative; z-index:2; overflow-y:auto;
     }
     .lyr-prev { font-size:0.86rem; color:rgba(148,163,184,0.55); transition:all 0.25s; }
     .lyr-curr { font-size:1.25rem; font-weight:900; color:#fff; text-shadow:0 0 16px var(--glow),0 2px 6px rgba(0,0,0,0.8); line-height:1.35; transition:all 0.25s; }
     .lyr-next { font-size:0.9rem; color:rgba(203,213,225,0.75); transition:all 0.25s; }
-    .lyr-plain { font-size:0.95rem; line-height:1.6; color:#e2e8f0; overflow-y:auto; max-height:200px; width:100%; }
+    .lyr-plain { font-size:0.95rem; line-height:1.6; color:#e2e8f0; overflow-y:auto; max-height:195px; width:100%; }
 
     canvas#viz { position:absolute; left:0; right:0; bottom:0; width:100%; height:70px; opacity:0.5; pointer-events:none; z-index:1; }
 
@@ -76,7 +73,6 @@
     input[type="range"] { -webkit-appearance:none; appearance:none; flex:1; height:5px; background:#2e2445; border-radius:99px; outline:none; cursor:pointer; }
     input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:50%; background:var(--acc); box-shadow:0 0 10px var(--glow); }
 
-    /* Big Karaoke Transport + Record Bar */
     .transport-row { display:flex; align-items:center; justify-content:space-around; gap:10px; margin-top:12px; position:relative; z-index:2; }
     .circle-btn { width:46px; height:46px; border-radius:50%; border:1px solid var(--brd); background:var(--soft); color:#fff; font-size:1.15rem; display:grid; place-items:center; cursor:pointer; }
     .play-btn { width:58px; height:58px; background:var(--acc); border:none; font-size:1.4rem; box-shadow:0 0 20px var(--glow); }
@@ -85,10 +81,9 @@
     @keyframes recPulse { from { box-shadow:0 0 8px rgba(239,68,68,0.5); transform:scale(1); } to { box-shadow:0 0 26px rgba(239,68,68,0.95); transform:scale(1.06); } }
 
     .rec-status { text-align:center; font-size:0.78rem; font-weight:700; color:var(--acc2); margin-top:6px; min-height:18px; position:relative; z-index:2; }
-    .vu-wrap { height:6px; background:#140f20; border-radius:99px; overflow:hidden; margin-top:6px; position:relative; z-index:2; }
+    .vu-wrap { height:7px; background:#140f20; border-radius:99px; overflow:hidden; margin-top:6px; position:relative; z-index:2; }
     .vu-bar { height:100%; width:0%; background:linear-gradient(90deg,var(--grn),var(--acc2),var(--acc)); transition:width 0.06s linear; }
 
-    /* Studio Controls Card */
     .card { background:var(--card); border:1px solid var(--brd); border-radius:18px; padding:14px; }
     .ctrl-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
     .slider-box { background:var(--soft); border:1px solid var(--brd); border-radius:12px; padding:9px 11px; display:flex; flex-direction:column; gap:6px; font-size:0.76rem; }
@@ -137,7 +132,6 @@
     </nav>
   </div>
 
-  <!-- Search Lyrics Modal (if song filename had weird title) -->
   <div class="modal-backdrop" id="lyrSearchModal">
     <div class="sheet">
       <div class="sheet-head"><span style="font-weight:800;">🔍 Tafuta Auto-Lyrics</span><button class="btn-pill" id="closeLyrModal">Funga</button></div>
@@ -159,7 +153,6 @@
     const scanBtn = document.getElementById("scanBtn");
     const mainScroll = document.getElementById("mainScroll");
 
-    // State
     let currentNav = "stage";
     let songs = [];
     let currentSongId = null;
@@ -168,20 +161,20 @@
     let lyricsSourceLabel = "Inatafuta lyrics...";
 
     // Karaoke Studio DSP Settings
-    let karaokeMode = "karaoke"; // "karaoke" (vocal cut) | "original" | "boost"
+    let karaokeMode = "karaoke"; // "karaoke" | "original"
+    let vocalCutStrength = 0.90; // 0.0 - 1.0
     let noiseCancelOn = true;
-    let monitorMicOn = false; // OFF by default so speaker recording without earphones NEVER screeches!
-    let beatVol = 0.85;
-    let micVol = 1.0;
+    let monitorMicOn = false;
+    let beatVol = 0.70;
+    let micVol = 1.4;
     let echoAmt = 0.25;
     let tempo = 1.0;
 
-    // Recording & Web Audio Nodes
     let audioCtx = null;
     let beatSourceInit = false;
     let analyser = null;
-    let beatOutputGain = null;
-    let vocalCutL = null, vocalCutR = null, vocalNormalGain = null, bassFilter = null;
+    let beatSpeakerGain = null, beatRecGain = null;
+    let vocalNormalGain = null, karaokeOutGain = null, vocalCutL = null, vocalCutR = null;
     let mixDest = null;
 
     let micStream = null, micSource = null, micAnalyser = null, micData = null;
@@ -193,7 +186,6 @@
     function hasNativeScanner() { return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MtituKaraoke); }
     if (hasNativeScanner()) scanBtn.style.display = "inline-flex";
 
-    // --- IndexedDB (Songs, Cached Auto-Lyrics, Recordings) ---
     const DB_NAME = "MTITU_Karaoke_v1";
     let db = null;
 
@@ -217,10 +209,7 @@
         if (!db) return resolve();
         const req = db.transaction("songs", "readonly").objectStore("songs").getAll();
         req.onsuccess = () => {
-          const rows = req.result || [];
-          rows.forEach((r) => {
-            songs.push({ ...r, url: URL.createObjectURL(r.file) });
-          });
+          (req.result || []).forEach((r) => songs.push({ ...r, url: URL.createObjectURL(r.file) }));
           if (songs.length && !currentSongId) selectSong(songs[0].id, false);
           resolve();
         };
@@ -245,7 +234,6 @@
       try { db.transaction("songs", "readwrite").objectStore("songs").put({ id:s.id, title:s.title, artist:s.artist, lrc:s.lrc||"", file:s.file }); } catch {}
     }
 
-    // Cache lyrics for BOTH manual and native songs in localStorage too
     const lyrCache = JSON.parse(localStorage.getItem("mk_lyrics_cache") || "{}");
     function saveLyricsCache(songId, lrc) {
       lyrCache[songId] = lrc;
@@ -262,7 +250,6 @@
       return { artist: "", title: s };
     }
 
-    // Pure JS ID3v2 Embedded Lyrics (USLT) Extractor
     async function extractEmbeddedLyrics(file) {
       try {
         const buf = await file.slice(0, 524288).arrayBuffer(), v = new DataView(buf);
@@ -291,7 +278,6 @@
       return "";
     }
 
-    // --- AUTO-LYRICS FETCHER (LRCLIB Free 3M+ Database, CORS Enabled!) ---
     async function autoFetchLyrics(song) {
       if (song.lrc) {
         parsedLyrics = parseLrc(song.lrc);
@@ -313,9 +299,7 @@
           const best = list.find((x) => x.syncedLyrics) || list.find((x) => x.plainLyrics) || list[0];
           const text = best.syncedLyrics || best.plainLyrics || "";
           if (text) {
-            song.lrc = text;
-            saveSongDB(song);
-            saveLyricsCache(song.id, text);
+            song.lrc = text; saveSongDB(song); saveLyricsCache(song.id, text);
             if (song.id === currentSongId) {
               parsedLyrics = parseLrc(text);
               lyricsSourceLabel = best.syncedLyrics ? "✨ Auto Synced Lyrics" : "📜 Auto Lyrics";
@@ -344,33 +328,27 @@
       return lines.map((l) => l.trim()).filter(Boolean).map((text) => ({ time: null, text }));
     }
 
-    // --- File Import & Native Scan ---
     document.getElementById("addSongBtn").addEventListener("click", () => songInput.click());
     songInput.addEventListener("change", async (e) => {
       const files = Array.from(e.target.files).filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name));
       let firstId = null;
       for (const file of files) {
-        const meta = cleanSongName(file.name);
-        const emb = await extractEmbeddedLyrics(file);
+        const meta = cleanSongName(file.name), emb = await extractEmbeddedLyrics(file);
         const id = `loc_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
         if (!firstId) firstId = id;
         const s = { id, isNative:false, title:meta.title, artist:meta.artist || "Offline Audio", lrc: emb || lyrCache[id] || "", file, url: URL.createObjectURL(file) };
-        songs.unshift(s);
-        saveSongDB(s);
+        songs.unshift(s); saveSongDB(s);
       }
       songInput.value = "";
-      if (firstId) selectSong(firstId, true);
-      else render();
+      if (firstId) selectSong(firstId, true); else render();
     });
 
     async function scanPhoneSongs() {
       if (!hasNativeScanner()) return;
       try {
         const res = await window.Capacitor.Plugins.MtituKaraoke.scanAudio();
-        const found = res.songs || [];
-        const nativeList = found.map((it) => {
-          const id = "nat:" + it.path;
-          const clean = cleanSongName(it.path.split("/").pop());
+        const nativeList = (res.songs || []).map((it) => {
+          const id = "nat:" + it.path, clean = cleanSongName(it.path.split("/").pop());
           return {
             id, isNative: true,
             title: it.title && it.title !== "<unknown>" ? it.title.replace(/_/g, " ") : clean.title,
@@ -381,8 +359,7 @@
         });
         const manual = songs.filter((s) => !s.isNative);
         songs = [...nativeList, ...manual];
-        if (!currentSongId && songs.length) selectSong(songs[0].id, false);
-        else render();
+        if (!currentSongId && songs.length) selectSong(songs[0].id, false); else render();
       } catch {}
     }
     scanBtn.addEventListener("click", scanPhoneSongs);
@@ -401,7 +378,7 @@
       if (autoPlay) playBeat();
     }
 
-    // --- Web Audio Graph: Beat (Vocal Reducer) + Mic (Noise Cancel + Echo) + Mix Recorder ---
+    // --- Upgraded Web Audio Graph: Deeper Vocal Cut + Balanced Beat/Mic Recording Mix! ---
     function setupBeatGraph() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -409,43 +386,59 @@
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 64;
         mixDest = audioCtx.createMediaStreamDestination();
-        beatOutputGain = audioCtx.createGain();
-        beatOutputGain.gain.value = beatVol;
 
-        beatOutputGain.connect(analyser);
-        beatOutputGain.connect(audioCtx.destination);
-        beatOutputGain.connect(mixDest);
+        // Separate speaker volume vs recording mix volume so beat NEVER drowns out your voice!
+        beatSpeakerGain = audioCtx.createGain();
+        beatSpeakerGain.gain.value = beatVol;
+
+        beatRecGain = audioCtx.createGain();
+        beatRecGain.gain.value = beatVol * 0.30; // Attenuated beat in final recording so singer's voice shines!
+
+        beatSpeakerGain.connect(analyser);
+        beatSpeakerGain.connect(audioCtx.destination);
+        beatRecGain.connect(mixDest);
       }
 
       if (!beatSourceInit) {
         const src = audioCtx.createMediaElementSource(audio);
-        // Normal stereo path
+
+        // Path 1: Original Stereo
         vocalNormalGain = audioCtx.createGain();
         src.connect(vocalNormalGain);
-        vocalNormalGain.connect(beatOutputGain);
+        vocalNormalGain.connect(beatSpeakerGain);
+        vocalNormalGain.connect(beatRecGain);
 
-        // Karaoke Vocal-Cancel Path: (L - R above 180Hz) + (L + R bass below 180Hz)
+        // Path 2: Pro Karaoke Vocal Remover (Phase Cancel + Deep Vocal-Band EQ Notch + Bass Preserve!)
+        karaokeOutGain = audioCtx.createGain();
         const splitter = audioCtx.createChannelSplitter(2);
         src.connect(splitter);
 
         vocalCutL = audioCtx.createGain();
         vocalCutR = audioCtx.createGain();
-        const midHigh = audioCtx.createBiquadFilter();
-        midHigh.type = "highpass"; midHigh.frequency.value = 180;
+        const midHigh = audioCtx.createBiquadFilter(); midHigh.type = "highpass"; midHigh.frequency.value = 170;
+
+        // 2-stage Vocal Range Notch (950Hz & 2400Hz) to strip remaining stereo-reverb lead vocals!
+        const dip1 = audioCtx.createBiquadFilter(); dip1.type = "peaking"; dip1.frequency.value = 950; dip1.Q.value = 1.0; dip1.gain.value = -14;
+        const dip2 = audioCtx.createBiquadFilter(); dip2.type = "peaking"; dip2.frequency.value = 2400; dip2.Q.value = 1.0; dip2.gain.value = -12;
 
         splitter.connect(vocalCutL, 0);
         splitter.connect(vocalCutR, 1);
         vocalCutL.connect(midHigh);
         vocalCutR.connect(midHigh);
-        midHigh.connect(beatOutputGain);
+        midHigh.connect(dip1);
+        dip1.connect(dip2);
+        dip2.connect(karaokeOutGain);
 
-        bassFilter = audioCtx.createBiquadFilter();
-        bassFilter.type = "lowpass"; bassFilter.frequency.value = 180;
-        const bassSum = audioCtx.createGain(); bassSum.gain.value = 0.5;
+        // Keep centered bass punch!
+        const bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = "lowpass"; bassFilter.frequency.value = 170;
+        const bassSum = audioCtx.createGain(); bassSum.gain.value = 0.55;
         splitter.connect(bassSum, 0);
         splitter.connect(bassSum, 1);
         bassSum.connect(bassFilter);
-        bassFilter.connect(beatOutputGain);
+        bassFilter.connect(karaokeOutGain);
+
+        karaokeOutGain.connect(beatSpeakerGain);
+        karaokeOutGain.connect(beatRecGain);
 
         beatSourceInit = true;
         applyKaraokeMode();
@@ -457,21 +450,18 @@
       if (!beatSourceInit) return;
       if (karaokeMode === "original") {
         vocalNormalGain.gain.value = 1;
-        vocalCutL.gain.value = 0;
-        vocalCutR.gain.value = 0;
-        bassFilter.gain.value = 0;
-      } else if (karaokeMode === "karaoke") {
-        vocalNormalGain.gain.value = 0;
-        vocalCutL.gain.value = 1;
-        vocalCutR.gain.value = -1;
-        bassFilter.gain.value = 0;
+        karaokeOutGain.gain.value = 0;
       } else {
-        // Instrumental Boost (blends slight stereo + strong center cut)
-        vocalNormalGain.gain.value = 0.2;
-        vocalCutL.gain.value = 1.1;
-        vocalCutR.gain.value = -1.1;
-        bassFilter.gain.value = 0;
+        vocalNormalGain.gain.value = 0;
+        karaokeOutGain.gain.value = 1.25;
+        vocalCutL.gain.value = 1.0;
+        vocalCutR.gain.value = -vocalCutStrength; // -0.90 cancels vocals while keeping mono beats alive!
       }
+    }
+
+    function updateBeatVolumes() {
+      if (beatSpeakerGain) beatSpeakerGain.gain.value = beatVol;
+      if (beatRecGain) beatRecGain.gain.value = beatVol * 0.30;
     }
 
     function playBeat() {
@@ -482,25 +472,20 @@
       updatePlayBtnUi();
     }
 
-    function pauseBeat() {
-      audio.pause();
-      updatePlayBtnUi();
-    }
+    function pauseBeat() { audio.pause(); updatePlayBtnUi(); }
+    function updatePlayBtnUi() { const pb = document.getElementById("playBtn"); if (pb) pb.textContent = audio.paused ? "▶" : "⏸"; }
 
-    function updatePlayBtnUi() {
-      const pb = document.getElementById("playBtn");
-      if (pb) pb.textContent = audio.paused ? "▶" : "⏸";
-    }
-
-    // --- Recording WITHOUT Earphones + Noise Cancellation + Echo ---
+    // --- Recording (Works WITHOUT Earphones, High Voice Clarity + Noise Cancellation!) ---
     async function toggleRecording() {
       if (isRecording) { stopRecording(); return; }
       setupBeatGraph();
 
       try {
+        // When earphones are plugged in (monitorMicOn), disable hardware echoCancellation for studio crispness;
+        // When WITHOUT earphones, keep echoCancellation true so speaker doesn't feedback!
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: {
-            echoCancellation: true,
+            echoCancellation: !monitorMicOn,
             noiseSuppression: noiseCancelOn,
             autoGainControl: true
           }
@@ -516,34 +501,29 @@
       micHighPass.frequency.value = noiseCancelOn ? 90 : 20;
 
       micComp = audioCtx.createDynamicsCompressor();
-      micComp.threshold.value = -24;
-      micComp.ratio.value = 4;
+      micComp.threshold.value = -28;
+      micComp.ratio.value = 5;
 
+      // Boost Mic signal (2.8x) so singer's voice is LOUD & CLEAR above the beat!
       micGainNode = audioCtx.createGain();
-      micGainNode.gain.value = micVol;
+      micGainNode.gain.value = micVol * 2.8;
 
-      // Studio Echo Node
-      echoDelay = audioCtx.createDelay(1.0);
-      echoDelay.delayTime.value = 0.22;
-      echoFeedback = audioCtx.createGain();
-      echoFeedback.gain.value = 0.28;
-      echoGain = audioCtx.createGain();
-      echoGain.gain.value = echoAmt;
+      echoDelay = audioCtx.createDelay(1.0); echoDelay.delayTime.value = 0.22;
+      echoFeedback = audioCtx.createGain(); echoFeedback.gain.value = 0.26;
+      echoGain = audioCtx.createGain(); echoGain.gain.value = echoAmt * 2.2;
 
-      micAnalyser = audioCtx.createAnalyser();
-      micAnalyser.fftSize = 32;
+      micAnalyser = audioCtx.createAnalyser(); micAnalyser.fftSize = 32;
       micData = new Uint8Array(micAnalyser.frequencyBinCount);
 
-      // Monitor node (ONLY connected to speakers if user explicitly enables Earphone Monitor!)
       micMonitorGain = audioCtx.createGain();
-      micMonitorGain.gain.value = monitorMicOn ? 0.85 : 0;
+      micMonitorGain.gain.value = monitorMicOn ? 0.65 : 0;
 
       micSource.connect(micHighPass);
       micHighPass.connect(micComp);
       micComp.connect(micGainNode);
       micGainNode.connect(micAnalyser);
 
-      // Mix dry voice + echo directly into Recording Mix Destination!
+      // Route boosted voice + echo into recording mix!
       micGainNode.connect(mixDest);
       micGainNode.connect(echoDelay);
       echoDelay.connect(echoFeedback);
@@ -551,7 +531,6 @@
       echoDelay.connect(echoGain);
       echoGain.connect(mixDest);
 
-      // Optional live earphone monitor (OFF on Speaker Mode so zero screeching!)
       micGainNode.connect(micMonitorGain);
       echoGain.connect(micMonitorGain);
       micMonitorGain.connect(audioCtx.destination);
@@ -581,21 +560,19 @@
         if (currentNav === "recs") render();
         else {
           const st = document.getElementById("recStatus");
-          if (st) st.textContent = "✅ Rekodi imehifadhiwa kwenye 'Rekodi Zangu'!";
+          if (st) st.textContent = "✅ Imerekodiwa! Nenda 'Rekodi Zangu' usikilize sauti yako!";
         }
       };
 
       isRecording = true;
       recStartMs = Date.now();
       mediaRecorder.start(250);
-
-      // Auto-start beat when user hits Record!
       if (songs.length && audio.paused) playBeat();
 
       recTimerInt = setInterval(() => {
         const sec = Math.floor((Date.now() - recStartMs) / 1000);
         const st = document.getElementById("recStatus");
-        if (st) st.textContent = `🔴 INAREKODI... ${fmtTime(sec)} ${monitorMicOn ? "(Earphone)" : "(Bila Earphone • Noise Cancel)"}`;
+        if (st) st.textContent = `🔴 INAREKODI... ${fmtTime(sec)} ${monitorMicOn ? "(Earphone Live)" : "(Imba! Utajisikia kwenye Rekodi Zangu)"}`;
       }, 500);
 
       updateVuMeter();
@@ -621,7 +598,7 @@
       micAnalyser.getByteFrequencyData(micData);
       let sum = 0;
       for (let i = 0; i < micData.length; i++) sum += micData[i];
-      const avg = Math.min(100, Math.round((sum / micData.length / 180) * 100));
+      const avg = Math.min(100, Math.round((sum / micData.length / 130) * 100));
       const bar = document.getElementById("vuBar");
       if (bar) bar.style.width = avg + "%";
     }
@@ -644,34 +621,23 @@
       }
     }
 
-    // --- Sync Lyrics Display ---
     function updateLyricsDom() {
       const box = document.getElementById("lyricsStage");
       if (!box) return;
-      if (!parsedLyrics.length) {
-        box.innerHTML = `<div style="color:var(--mut);font-size:0.88rem;padding:12px;">${lyricsSourceLabel}</div>`;
-        return;
-      }
-      if (parsedLyrics[0].time === null) {
-        box.innerHTML = `<div class="lyr-plain">${parsedLyrics.map((l) => escapeHtml(l.text)).join("<br/>")}</div>`;
-        return;
-      }
+      if (!parsedLyrics.length) { box.innerHTML = `<div style="color:var(--mut);font-size:0.88rem;padding:12px;">${lyricsSourceLabel}</div>`; return; }
+      if (parsedLyrics[0].time === null) { box.innerHTML = `<div class="lyr-plain">${parsedLyrics.map((l) => escapeHtml(l.text)).join("<br/>")}</div>`; return; }
       const t = audio.currentTime || 0;
       let idx = 0;
       for (let i = 0; i < parsedLyrics.length; i++) { if (t >= parsedLyrics[i].time) idx = i; else break; }
-      const prev = idx > 0 ? parsedLyrics[idx - 1].text : "";
-      const curr = parsedLyrics[idx] ? parsedLyrics[idx].text : "";
-      const next = idx + 1 < parsedLyrics.length ? parsedLyrics[idx + 1].text : "";
       box.innerHTML = `
-        <div class="lyr-prev">${escapeHtml(prev)}</div>
-        <div class="lyr-curr">${escapeHtml(curr)}</div>
-        <div class="lyr-next">${escapeHtml(next)}</div>
+        <div class="lyr-prev">${escapeHtml(idx > 0 ? parsedLyrics[idx - 1].text : "")}</div>
+        <div class="lyr-curr">${escapeHtml(parsedLyrics[idx] ? parsedLyrics[idx].text : "")}</div>
+        <div class="lyr-next">${escapeHtml(idx + 1 < parsedLyrics.length ? parsedLyrics[idx + 1].text : "")}</div>
       `;
     }
 
     audio.addEventListener("timeupdate", () => {
-      const sb = document.getElementById("seekBar");
-      const ct = document.getElementById("curTime"), tt = document.getElementById("totTime");
+      const sb = document.getElementById("seekBar"), ct = document.getElementById("curTime"), tt = document.getElementById("totTime");
       if (sb && audio.duration) sb.value = (audio.currentTime / audio.duration) * 100;
       if (ct) ct.textContent = fmtTime(audio.currentTime);
       if (tt) tt.textContent = fmtTime(audio.duration);
@@ -681,7 +647,6 @@
     function fmtTime(s) { if (!s || isNaN(s)) return "0:00"; const m = Math.floor(s/60), sc = Math.floor(s%60); return `${m}:${sc<10?"0":""}${sc}`; }
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
 
-    // --- Render Views ---
     function render() {
       mainScroll.innerHTML = "";
       if (currentNav === "stage") renderStage();
@@ -716,7 +681,7 @@
           <button class="rec-btn ${isRecording ? "recording" : ""}" id="recBtn" title="Rekodi">${isRecording ? "⏹" : "●"}</button>
           <button class="circle-btn" id="fwdBtn" title="+10s">↻</button>
         </div>
-        <div class="rec-status" id="recStatus">${isRecording ? "🔴 INAREKODI..." : "Tayari kurekodi (Bila Earphone: Salama)"}</div>
+        <div class="rec-status" id="recStatus">${isRecording ? "🔴 INAREKODI..." : "Ukiimba bila earphone, utajisikia kwenye 'Rekodi Zangu' (au washa 🎧 ukiwa na earphone)"}</div>
         <div class="vu-wrap"><div class="vu-bar" id="vuBar"></div></div>
       `;
 
@@ -730,51 +695,50 @@
       mainScroll.appendChild(stage);
       updateLyricsDom();
 
-      // Studio Controls Card
       const ctrl = document.createElement("div"); ctrl.className = "card";
       ctrl.innerHTML = `
-        <div style="font-weight:800;font-size:0.9rem;margin-bottom:10px;">🎛️ Studio Mix & Noise Cancellation</div>
+        <div style="font-weight:800;font-size:0.9rem;margin-bottom:10px;">🎛️ Studio Mix & Kukata Mwimbaji</div>
         <div class="ctrl-grid">
           <div class="slider-box">
             <div class="slider-head"><span>🎶 Sauti ya Biti</span><span id="bvLbl">${Math.round(beatVol*100)}%</span></div>
             <input type="range" id="beatVolSl" min="0" max="1" step="0.05" value="${beatVol}" />
           </div>
           <div class="slider-box">
-            <div class="slider-head"><span>🎤 Sauti ya Mic</span><span id="mvLbl">${Math.round(micVol*100)}%</span></div>
-            <input type="range" id="micVolSl" min="0.2" max="2" step="0.1" value="${micVol}" />
+            <div class="slider-head"><span>🎤 Nguvu ya Mic</span><span id="mvLbl">${Math.round(micVol*100)}%</span></div>
+            <input type="range" id="micVolSl" min="0.5" max="2.5" step="0.1" value="${micVol}" />
           </div>
           <div class="slider-box">
             <div class="slider-head"><span>✨ Studio Echo</span><span id="ecLbl">${Math.round(echoAmt*100)}%</span></div>
             <input type="range" id="echoSl" min="0" max="0.7" step="0.05" value="${echoAmt}" />
           </div>
           <div class="slider-box">
-            <div class="slider-head"><span>⏱️ Kasi (Tempo)</span><span id="tpLbl">${tempo.toFixed(2)}x</span></div>
-            <input type="range" id="tempoSl" min="0.8" max="1.2" step="0.05" value="${tempo}" />
+            <div class="slider-head"><span>✂️ Kata Mwimbaji</span><span id="vcLbl">${Math.round(vocalCutStrength*100)}%</span></div>
+            <input type="range" id="vcSl" min="0.5" max="1.0" step="0.05" value="${vocalCutStrength}" />
           </div>
         </div>
         <div class="chip-row">
-          <button class="btn-pill ${karaokeMode==="karaoke"?"active":""}" id="kmKaraoke">🎤 Karaoke (Punguza Mwimbaji)</button>
+          <button class="btn-pill ${karaokeMode==="karaoke"?"active":""}" id="kmKaraoke">🎤 Karaoke (Kata Mwimbaji)</button>
           <button class="btn-pill ${karaokeMode==="original"?"active":""}" id="kmOrig">🎵 Original</button>
           <button class="btn-pill ${noiseCancelOn?"active":""}" id="ncBtn">🔇 Noise Cancel: ${noiseCancelOn?"On":"Off"}</button>
-          <button class="btn-pill ${monitorMicOn?"active":""}" id="monBtn">🎧 Earphone Monitor: ${monitorMicOn?"On":"Off"}</button>
+          <button class="btn-pill ${monitorMicOn?"active":""}" id="monBtn">🎧 Sikia Sauti Yako (Earphone): ${monitorMicOn?"On":"Off"}</button>
         </div>
       `;
 
       ctrl.querySelector("#beatVolSl").addEventListener("input", (e) => {
         beatVol = Number(e.target.value); ctrl.querySelector("#bvLbl").textContent = Math.round(beatVol*100)+"%";
-        if (beatOutputGain) beatOutputGain.gain.value = beatVol;
+        updateBeatVolumes();
       });
       ctrl.querySelector("#micVolSl").addEventListener("input", (e) => {
         micVol = Number(e.target.value); ctrl.querySelector("#mvLbl").textContent = Math.round(micVol*100)+"%";
-        if (micGainNode) micGainNode.gain.value = micVol;
+        if (micGainNode) micGainNode.gain.value = micVol * 2.8;
       });
       ctrl.querySelector("#echoSl").addEventListener("input", (e) => {
         echoAmt = Number(e.target.value); ctrl.querySelector("#ecLbl").textContent = Math.round(echoAmt*100)+"%";
-        if (echoGain) echoGain.gain.value = echoAmt;
+        if (echoGain) echoGain.gain.value = echoAmt * 2.2;
       });
-      ctrl.querySelector("#tempoSl").addEventListener("input", (e) => {
-        tempo = Number(e.target.value); ctrl.querySelector("#tpLbl").textContent = tempo.toFixed(2)+"x";
-        audio.playbackRate = tempo;
+      ctrl.querySelector("#vcSl").addEventListener("input", (e) => {
+        vocalCutStrength = Number(e.target.value); ctrl.querySelector("#vcLbl").textContent = Math.round(vocalCutStrength*100)+"%";
+        applyKaraokeMode();
       });
 
       ctrl.querySelector("#kmKaraoke").addEventListener("click", () => { karaokeMode = "karaoke"; applyKaraokeMode(); render(); });
@@ -786,7 +750,7 @@
       });
       ctrl.querySelector("#monBtn").addEventListener("click", () => {
         monitorMicOn = !monitorMicOn;
-        if (micMonitorGain) micMonitorGain.gain.value = monitorMicOn ? 0.85 : 0;
+        if (micMonitorGain) micMonitorGain.gain.value = monitorMicOn ? 0.65 : 0;
         render();
       });
 
@@ -862,7 +826,6 @@
       mainScroll.appendChild(card);
     }
 
-    // --- Manual Search Lyrics Modal (Optional override if file name wasn't clear) ---
     const lyrSearchModal = document.getElementById("lyrSearchModal");
     function openLyricsSearchModal() {
       const s = songs.find((x) => x.id === currentSongId);
@@ -889,22 +852,15 @@
           row.innerHTML = `<div class="item-meta"><div class="item-title">${escapeHtml(item.trackName)}</div><div class="item-sub">${escapeHtml(item.artistName)} • ${item.syncedLyrics ? "✨ Synced" : "📜 Plain"}</div></div><button class="btn-pill primary">Chagua</button>`;
           row.addEventListener("click", () => {
             const s = songs.find((x) => x.id === currentSongId);
-            if (s) {
-              s.lrc = text; saveSongDB(s); saveLyricsCache(s.id, text);
-              parsedLyrics = parseLrc(text);
-              lyricsSourceLabel = item.syncedLyrics ? "✨ Auto Synced Lyrics" : "📜 Auto Lyrics";
-            }
-            lyrSearchModal.classList.remove("open");
-            render();
+            if (s) { s.lrc = text; saveSongDB(s); saveLyricsCache(s.id, text); parsedLyrics = parseLrc(text); lyricsSourceLabel = item.syncedLyrics ? "✨ Auto Synced Lyrics" : "📜 Auto Lyrics"; }
+            lyrSearchModal.classList.remove("open"); render();
           });
           out.appendChild(row);
         });
       } catch { out.innerHTML = "<div style='color:var(--red);'>Hakuna intaneti kwa sasa.</div>"; }
     });
 
-    function updateBottomNav() {
-      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === currentNav));
-    }
+    function updateBottomNav() { document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === currentNav)); }
     document.getElementById("bottomNav").addEventListener("click", (e) => {
       const b = e.target.closest(".nav-btn"); if (!b) return;
       currentNav = b.dataset.nav; updateBottomNav(); render();
