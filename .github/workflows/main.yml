@@ -1,0 +1,269 @@
+# HATUA YA 2: MTITU KARAOKE — ANDROID APK + ICON YA "M & KIPAZA SAUTI CHENYE MNG'AO" + MIC PERMISSION + IPHONE PWA!
+#
+# JINSI YA KUTUMIA:
+# 1. Bonyeza Copy chini ya meseji hii.
+# 2. Kwenye repo lako la mtitu-karaoke (GitHub Chrome) -> Code -> Add file -> Create new file.
+# 3. Andika jina la faili:  .github/workflows/main.yml
+# 4. Paste code zote, FUTA mstari wa kwanza (```yaml) na mstari wa mwisho (```), kisha Commit changes!
+# 5. Nenda Settings -> Pages -> hakikisha Source ni "GitHub Actions" (kwa link ya iPhone).
+# 6. Subiri dakika ~3 kwenye Actions:
+#    - Utapata "app-debug.apk" moja kwa moja (bila zip!) kwenye Artifacts!
+#    - Link ya iPhone itawaka na icon ya M + Kipaza Sauti chenye mng'ao!
+
+name: Build MTITU KARAOKE (Android + iPhone)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Capacitor & Android
+        run: |
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          echo '{"appId":"com.mtitu.karaoke","appName":"MTITU KARAOKE","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+
+      - name: Add Glowing M + Microphone Icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+
+          cat << 'EOF' > android/app/src/main/res/drawable/karaoke_icon_bg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#09070F" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#26103C" android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/karaoke_icon_fg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#EC4899" android:fillAlpha="0.32" android:pathData="M69,40m-17,0a17,17 0,1 1,34 0a17,17 0,1 1,-34 0"/>
+              <path android:fillColor="#F59E0B" android:fillAlpha="0.45" android:pathData="M69,40m-11.5,0a11.5,11.5 0,1 1,23 0a11.5,11.5 0,1 1,-23 0"/>
+              <path android:fillColor="#00000000" android:strokeColor="#EC4899" android:strokeAlpha="0.5" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M26,71 L26,44 L39,59 L52,44 L52,71"/>
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M26,71 L26,44 L39,59 L52,44 L52,71"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M69,30 A6,6 0,0 1,75 36 L75,44 A6,6 0,0 1,69 50 A6,6 0,0 1,63 44 L63,36 A6,6 0,0 1,69 30 Z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#EC4899" android:strokeWidth="1.6" android:pathData="M65,37 L73,37 M65,42 L73,42"/>
+              <path android:fillColor="#00000000" android:strokeColor="#22D3EE" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M59,42 A10,10 0,0 0,79 42"/>
+              <path android:fillColor="#00000000" android:strokeColor="#22D3EE" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M69,52 L69,69"/>
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" android:pathData="M61,69 L77,69"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/karaoke_icon_bg"/>
+              <foreground android:drawable="@drawable/karaoke_icon_fg"/>
+              <monochrome android:drawable="@drawable/karaoke_icon_fg"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+      - name: Add Permissions, Fast Audio Scanner & Mic Support
+        run: |
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          perms = """    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.INTERNET" />
+          """
+          s = s.replace("<application", perms + "<application", 1)
+          open(p, "w").write(s)
+          '
+
+          cat << 'EOF' > android/app/src/main/java/com/mtitu/karaoke/MtituKaraokePlugin.java
+          package com.mtitu.karaoke;
+
+          import android.Manifest;
+          import android.content.ContentResolver;
+          import android.content.pm.PackageManager;
+          import android.database.Cursor;
+          import android.os.Build;
+          import android.provider.MediaStore;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
+
+          @CapacitorPlugin(name = "MtituKaraoke", permissions = {
+              @Permission(alias = "audio33", strings = { Manifest.permission.READ_MEDIA_AUDIO }),
+              @Permission(alias = "audioLegacy", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+          })
+          public class MtituKaraokePlugin extends Plugin {
+              private boolean askedMic = false;
+
+              @PluginMethod public void scanAudio(PluginCall call) {
+                  String alias = Build.VERSION.SDK_INT >= 33 ? "audio33" : "audioLegacy";
+                  if (getPermissionState(alias) != PermissionState.GRANTED) {
+                      requestPermissionForAlias(alias, call, "audioPermsCallback");
+                      return;
+                  }
+                  performScan(call);
+              }
+
+              @PermissionCallback private void audioPermsCallback(PluginCall call) {
+                  String alias = Build.VERSION.SDK_INT >= 33 ? "audio33" : "audioLegacy";
+                  if (getPermissionState(alias) == PermissionState.GRANTED) performScan(call);
+                  else call.reject("Audio storage permission denied");
+              }
+
+              private void performScan(PluginCall call) {
+                  new Thread(() -> {
+                      try {
+                          JSArray songs = new JSArray();
+                          ContentResolver res = getContext().getContentResolver();
+                          String[] proj = { MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATA };
+                          try (Cursor c = res.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj, MediaStore.Audio.Media.DURATION + " >= 5000", null, MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+                              if (c != null) {
+                                  int tCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE),
+                                      arCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST),
+                                      dCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA);
+                                  while (c.moveToNext()) {
+                                      String path = c.getString(dCol);
+                                      if (path == null || path.isEmpty()) continue;
+                                      JSObject s = new JSObject();
+                                      s.put("path", path);
+                                      s.put("title", c.getString(tCol));
+                                      s.put("artist", c.getString(arCol));
+                                      songs.put(s);
+                                  }
+                              }
+                          }
+                          JSObject out = new JSObject();
+                          out.put("songs", songs);
+                          call.resolve(out);
+
+                          if (!askedMic && getActivity() != null && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                              askedMic = true;
+                              getActivity().runOnUiThread(() -> ActivityCompat.requestPermissions(getActivity(), new String[]{ Manifest.permission.RECORD_AUDIO }, 9201));
+                          }
+                      } catch (Throwable t) {
+                          call.reject("Scan failed: " + t.getMessage());
+                      }
+                  }).start();
+              }
+          }
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/mtitu/karaoke/MainActivity.java
+          package com.mtitu.karaoke;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle s) { registerPlugin(MtituKaraokePlugin.class); super.onCreate(s); }
+          }
+          EOF
+
+      - name: Sync & Build APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+
+  deploy-ios-web:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate Glowing M+Mic iPhone Icons, Manifest & Offline Service Worker
+        run: |
+          sudo apt-get update && sudo apt-get install -y librsvg2-bin
+
+          cat << 'EOF' > /tmp/karaoke-icon.svg
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+            <rect width="108" height="108" fill="#09070F"/>
+            <circle cx="54" cy="54" r="44" fill="#26103C"/>
+            <circle cx="69" cy="40" r="17" fill="#EC4899" fill-opacity="0.32"/>
+            <circle cx="69" cy="40" r="11.5" fill="#F59E0B" fill-opacity="0.45"/>
+            <path d="M26,71 L26,44 L39,59 L52,44 L52,71" fill="none" stroke="#EC4899" stroke-opacity="0.5" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M26,71 L26,44 L39,59 L52,44 L52,71" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="63" y="30" width="12" height="20" rx="6" fill="#FFFFFF"/>
+            <path d="M65,37 L73,37 M65,42 L73,42" stroke="#EC4899" stroke-width="1.6"/>
+            <path d="M59,42 A10,10 0 0,0 79,42" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/>
+            <path d="M69,52 L69,69" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/>
+            <path d="M61,69 L77,69" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+          EOF
+
+          rsvg-convert -w 180 -h 180 /tmp/karaoke-icon.svg -o www/icon-180.png
+          rsvg-convert -w 192 -h 192 /tmp/karaoke-icon.svg -o www/icon-192.png
+          rsvg-convert -w 512 -h 512 /tmp/karaoke-icon.svg -o www/icon-512.png
+
+          cat << 'EOF' > www/manifest.json
+          {
+            "name": "MTITU KARAOKE",
+            "short_name": "Karaoke",
+            "description": "Imba Karaoke bila earphone na Noise Cancellation + Auto Lyrics",
+            "start_url": "./",
+            "scope": "./",
+            "display": "standalone",
+            "background_color": "#09070f",
+            "theme_color": "#0b0812",
+            "icons": [
+              { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+              { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+            ]
+          }
+          EOF
+
+          cat << 'EOF' > www/sw.js
+          const CACHE_NAME = 'mtitu-karaoke-v1';
+          const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+          self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
+            self.clients.claim();
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+            e.respondWith(
+              caches.match(e.request).then((c) => c || fetch(e.request).then((r) => {
+                if (r && r.status === 200 && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, cp)); }
+                return r;
+              }).catch(() => caches.match('./index.html')))
+            );
+          });
+          EOF
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: 'www'
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
